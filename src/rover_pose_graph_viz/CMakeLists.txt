@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.16)
+project(rover_pose_graph_viz)
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY launch rviz DESTINATION share/${PROJECT_NAME})
+ament_package()

@@ -1,0 +1,108 @@
+# One file for everything that goes into the pose graph.
+/**:
+  ros__parameters:
+    # ---- 2D / 3D switch -------------------------------------------------
+    mode: "2d"              # "2d": z, roll, pitch held at zero.   "3d": full 6-DoF.
+
+    # ---- frames ---------------------------------------------------------
+    map_frame: "map"
+    odom_frame: "odom"
+    base_frame: "base_link"
+    publish_tf: true        # map -> odom. odom -> base_link must come from your existing EKF.
+    tf_tolerance: 0.1       # [s] how far ahead map -> odom is stamped
+
+    # ---- graph ----------------------------------------------------------
+    node_distance: 0.25     # [m]   new node after this much travel...
+    node_angle: 0.2         # [rad] ...or this much rotation
+    source_wait: 1.0        # [s] how long late sources (VO, RF) may lag behind
+    driver_timeout: 0.5     # [s] use the next odometry when one falls this far behind
+    max_sample_gap: 0.5     # [s] longest gap to interpolate over
+    initial_pose: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # x y z roll pitch yaw in map
+    init_source: ""         # e.g. "rf_position": take the first pose from that source
+    prior_trans_sigma: 0.01 # loosen both when an absolute source should place the start
+    prior_rot_sigma: 0.01
+
+    update_rate: 20.0       # [Hz] graph update and map -> odom
+    viz_rate: 2.0           # [Hz] RViz topics
+
+    # ---- measurements ---------------------------------------------------
+    # The first enabled odometry in this list that is alive decides when nodes are created.
+    # Types: odometry (nav_msgs/Odometry)           -> factor between consecutive nodes
+    #        imu      (sensor_msgs/Imu)             -> relative rotation, plus tilt in 3d
+    #        pose     (PoseWithCovarianceStamped)   -> absolute pose in map
+    #        position (PoseWithCovarianceStamped)   -> absolute position only, for RF
+    sources: ["wheel_odom", "vo", "imu", "filtered_odom", "abs_pose", "rf_position"]
+
+    # Odometry sigma per edge = floor + per_m * metres + per_rad * radians.
+    wheel_odom:
+      enabled: true
+      type: "odometry"
+      topic: "/r1a001/wheel_odom"
+      stamp_on_arrival: false  # true if the wheel controller clock is not synced
+      planar: true             # wheels cannot see z, roll or pitch
+      trans_floor: 0.005
+      trans_per_m: 0.05
+      trans_per_rad: 0.05
+      rot_floor: 0.01
+      rot_per_m: 0.02
+      rot_per_rad: 0.30        # skid steering slips a lot when turning
+      max_speed: 3.0           # [m/s]   anything faster is taken as an odometry reset
+      max_yaw_rate: 4.0        # [rad/s]
+
+    vo:                        # rtabmap_odom rgbd_odometry, see vo.launch.py
+      enabled: true
+      type: "odometry"
+      topic: "/vo/odom"
+      trans_floor: 0.01
+      trans_per_m: 0.03
+      trans_per_rad: 0.03
+      rot_floor: 0.005
+      rot_per_m: 0.01
+      rot_per_rad: 0.03
+      max_speed: 3.0
+      max_yaw_rate: 4.0
+      robust_k: 1.345          # Huber, limits the damage of a bad visual match
+
+    imu:
+      enabled: true
+      type: "imu"
+      topic: "/imu/data"
+      use: "orientation"       # "orientation": the IMU's own filter. "gyro": integrate the rates
+                               # (rover must stand still at start; no tilt in 3d)
+      rot_floor: 0.005
+      rot_drift: 0.001         # [rad/s]
+      use_tilt: true           # 3d only
+      tilt_sigma: 0.03         # [rad]
+      robust_k: 1.345
+
+    # The EKF output already contains the wheels (and probably the IMU). If you enable it,
+    # disable wheel_odom and imu, otherwise the same data is counted twice.
+    filtered_odom:
+      enabled: false
+      type: "odometry"
+      topic: "/odometry/filtered"
+      planar: true
+      trans_floor: 0.005
+      trans_per_m: 0.05
+      trans_per_rad: 0.03
+      rot_floor: 0.005
+      rot_per_m: 0.02
+      rot_per_rad: 0.05
+
+    abs_pose:                  # AprilTag, mocap, AMCL...
+      enabled: false
+      type: "pose"
+      topic: "/abs_pose"
+      use_msg_covariance: true
+      trans_sigma: 0.1         # used when the message has no covariance
+      rot_sigma: 0.1
+      robust_k: 1.345
+
+    rf_position:               # placeholder for the 5G / RF fixes
+      enabled: false
+      type: "position"
+      topic: "/rf/position"
+      lever_arm: [0.0, 0.0, 0.0]  # antenna position in base_link [m]
+      use_msg_covariance: true
+      trans_sigma: 1.0
+      robust_k: 1.345
