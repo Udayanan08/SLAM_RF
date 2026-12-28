@@ -35,7 +35,7 @@
 
     # Odometry sigma per edge = floor + per_m * metres + per_rad * radians.
     wheel_odom:
-      enabled: true
+      enabled: false           # off while filtered_odom is on (EKF already contains it)
       type: "odometry"
       topic: "/r1a001/wheel_odom"
       stamp_on_arrival: false  # true if the wheel controller clock is not synced
@@ -64,7 +64,7 @@
       robust_k: 1.345          # Huber, limits the damage of a bad visual match
 
     imu:
-      enabled: true
+      enabled: false           # off while filtered_odom is on (EKF already contains it)
       type: "imu"
       topic: "/imu/data"
       use: "orientation"       # "orientation": the IMU's own filter. "gyro": integrate the rates
@@ -78,7 +78,7 @@
     # The EKF output already contains the wheels (and probably the IMU). If you enable it,
     # disable wheel_odom and imu, otherwise the same data is counted twice.
     filtered_odom:
-      enabled: false
+      enabled: true
       type: "odometry"
       topic: "/odometry/filtered"
       planar: true
