@@ -1,0 +1,30 @@
+# colcon output
+build/
+install/
+log/
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.code-workspace
+*.swp
+*~
+
+# clangd / CMake tooling
+.cache/
+compile_commands.json
+
+# Python
+__pycache__/
+*.py[cod]
+
+# ROS bags
+*.db3
+*.mcap
+
+# Local settings and secrets
+.claude/settings.local.json
+.env
+
+# OS files
+.DS_Store

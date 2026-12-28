@@ -50,7 +50,7 @@
       max_yaw_rate: 4.0        # [rad/s]
 
     vo:                        # rtabmap_odom rgbd_odometry, see vo.launch.py
-      enabled: true
+      enabled: false           # off for now: wheel odometry + IMU only
       type: "odometry"
       topic: "/vo/odom"
       trans_floor: 0.01
